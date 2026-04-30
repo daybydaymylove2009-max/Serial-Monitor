@@ -3,10 +3,21 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.7+](https://img.shields.io/badge/python-3.7+-blue.svg)](https://www.python.org/downloads/)
 [![PyQt5](https://img.shields.io/badge/PyQt5-5.15+-green.svg)](https://pypi.org/project/PyQt5/)
+[![Build Status](https://github.com/daybydaymylove2009-max/Serial-Monitor/actions/workflows/build.yml/badge.svg)](https://github.com/daybydaymylove2009-max/Serial-Monitor/actions)
 
 ## 项目简介
 
 本项目是一个基于 Python 和 PyQt5 开发的串口数据通讯监控比较系统，具有图形用户界面，能够实时监控串口数据、比较不同串口间的数据差异，并提供数据分析功能。
+
+## 界面预览
+
+> 截图待添加：建议截取主界面、实时监控、数据比较等关键功能的界面图片，保存到 `docs/images/` 目录后更新下方链接。
+
+<!--
+![主界面](docs/images/main_window.png)
+![实时监控](docs/images/realtime_monitor.png)
+![数据比较](docs/images/data_comparison.png)
+-->
 
 ## 功能特点
 
@@ -121,7 +132,7 @@ briefcase package
 
 ## 贡献
 
-欢迎提交 Issue 和 Pull Request！
+欢迎提交 Issue 和 Pull Request！详细贡献指南请参见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 更新日志
 
