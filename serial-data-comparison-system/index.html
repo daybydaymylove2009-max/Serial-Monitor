@@ -1,0 +1,2700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>串口数据比较系统</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2196F3',
+                        secondary: '#121E36',
+                        success: '#4CAF50',
+                        warning: '#FFC107',
+                        danger: '#F44336',
+                        dark: '#0F172A',
+                        'dark-light': '#1E293B',
+                        'dark-lighter': '#334155'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            },
+            darkMode: 'class'
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .bg-gradient-dark {
+                background: linear-gradient(to bottom, #0F172A, #1E293B);
+            }
+            .border-glow {
+                box-shadow: 0 0 5px theme('colors.primary');
+            }
+            .grid-dashboard {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+                gap: 1rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-dark text-gray-200 min-h-screen flex flex-col">
+    <!-- 顶部导航栏 -->
+    <header class="bg-secondary border-b border-gray-700">
+        <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-exchange text-primary text-2xl"></i>
+                <h1 class="text-xl font-bold text-white">串口数据比较系统</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="hidden md:flex items-center space-x-2 text-sm">
+                    <span class="text-gray-400">连接状态:</span>
+                    <span id="connection-status" class="flex items-center">
+                        <span class="inline-block w-3 h-3 rounded-full bg-danger mr-1 animate-pulse"></span>
+                        <span>未连接</span>
+                    </span>
+                </div>
+                <div class="hidden md:flex items-center space-x-2 text-sm">
+                    <span class="text-gray-400">数据速率:</span>
+                    <span id="data-rate">0 B/s</span>
+                </div>
+                <button id="theme-toggle" class="p-2 rounded-full hover:bg-dark-lighter transition-colors">
+                    <i class="fa fa-moon-o"></i>
+                </button>
+                <button id="settings-btn" class="p-2 rounded-full hover:bg-dark-lighter transition-colors">
+                    <i class="fa fa-cog"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="flex-grow container mx-auto px-4 py-6 flex flex-col lg:flex-row gap-6">
+        <!-- 左侧面板 - 串口配置 -->
+        <aside class="lg:w-1/4 bg-secondary rounded-lg shadow-lg p-4 flex flex-col gap-4">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-lg font-semibold flex items-center">
+                    <i class="fa fa-sliders text-primary mr-2"></i>
+                    串口配置
+                </h2>
+                <button id="save-config" class="text-xs bg-primary hover:bg-blue-600 text-white py-1 px-2 rounded transition-colors">
+                    保存配置
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <!-- 串口选择 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">串口号</label>
+                    <div class="relative">
+                        <select id="com-port" class="w-full bg-dark-lighter border border-gray-700 rounded px-3 py-2 appearance-none focus:outline-none focus:border-primary">
+                            <option value="COM1">COM1</option>
+                            <option value="COM2">COM2</option>
+                            <option value="COM3">COM3</option>
+                            <option value="COM4">COM4</option>
+                            <option value="COM5">COM5</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+                            <i class="fa fa-chevron-down text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 波特率 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">波特率</label>
+                    <div class="relative">
+                        <select id="baud-rate" class="w-full bg-dark-lighter border border-gray-700 rounded px-3 py-2 appearance-none focus:outline-none focus:border-primary">
+                            <option value="9600">9600</option>
+                            <option value="19200">19200</option>
+                            <option value="38400">38400</option>
+                            <option value="57600">57600</option>
+                            <option value="115200" selected>115200</option>
+                        </select>
+                        <div class="pointer-eventss-none-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+                            <i class="fa fa-chevron-down text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 数据位 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">数据位</label>
+                    <div class="relative">
+                        <select id="data-bits" class="w-full bg-dark-lighter border border-gray-700 rounded px-3 py-2 appearance-none focus:outline-none focus:border-primary">
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8" selected>8</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+                            <i class="fa fa-chevron-down text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 停止位 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">停止位</label>
+                    <div class="relative">
+                        <select id="stop-bits" class="w-full bg-dark-lighter border border-gray-700 rounded px-3 py-2 appearance-none focus:outline-none focus:border-primary">
+                            <option value="1" selected>1</option>
+                            <option value="1.5">1.5</option>
+                            <option value="2">2</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+                            <i class="fa fa-chevron-down text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 校验位 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">校验位</label>
+                    <div class="relative">
+                        <select id="parity" class="w-full bg-dark-lighter border border-gray-700 rounded px-3 py-2 appearance-none focus:outline-none focus:border-primary">
+                            <option value="none" selected>无</option>
+                            <option value="odd">奇校验</option>
+                            <option value="even">偶校验</option>
+                        </select>
+                        <div class="pointer-eventss-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+                            <i class="fa fa-chevron-down text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 连接控制 -->
+            <div class="mt-auto pt-4 border-t border-gray-700">
+                <button id="connect-btn" class="w-full bg-primary hover:bg-blue-600 text-white py-2 px-4 rounded transition-colors flex items-center justify-center">
+                    <i class="fa fa-connectdevelop mr-2"></i>
+                    连接
+                </button>
+                
+                <!-- 模拟数据控制 -->
+                <div class="mt-4">
+                    <label class="block text-sm font-medium text-gray-400 mb-2">模拟数据生成</label>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm">启用模拟数据</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="simulate-data" class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                        </label>
+                    </div>
+                    <div class="mt-2">
+                        <label class="block text-xs text-gray-400 mb-1">数据更新频率 (ms)</label>
+                        <input type="range" id="update-frequency" min="100" max="2000" step="100" value="1000" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>100ms</span>
+                            <span id="frequency-value">1000ms</span>
+                            <span>2000ms</span>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <label class="block text-xs text-gray-400 mb-1">异常数据概率 (%)</label>
+                        <input type="range" id="anomaly-probability" min="0" max="30" step="1" value="5" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0%</span>
+                            <span id="anomaly-value">5%</span>
+                            <span>30%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 右侧主内容区 -->
+        <div class="lg:w-3/4 flex flex-col gap-6">
+            <!-- 功能选项卡 -->
+            <div class="bg-secondary rounded-lg shadow-lg overflow-hidden">
+                <div class="flex border-b border-gray-700">
+                    <button class="tab-btn active flex-1 py-3 px-4 text-center text-sm font-medium text-primary border-b-2 border-primary" data-tab="realtime">
+                        <i class="fa fa-line-chart mr-1"></i> 实时监控
+                    </button>
+                    <button class="tab-btn flex-1 py-3 px-4 text-center text-sm font-medium text-gray-400 hover:text-gray-300" data-tab="historical">
+                        <i class="fa fa-history mr-1"></i> 历史数据
+                    </button>
+                    <button class="tab-btn flex-1 py-3 px-4 text-center text-sm font-medium text-gray-400 hover:text-gray-300" data-tab="comparison">
+                        <i class="fa fa-area-chart mr-1"></i> 数据比较
+                    </button>
+                    <button class="tab-btn flex-1 py-3 px-4 text-center text-sm font-medium text-gray-400 hover:text-gray-300" data-tab="analysis">
+                        <i class="fa fa-bar-chart mr-1"></i> 数据分析
+                    </button>
+                </div>
+                
+                <!-- 选项卡内容 -->
+                <div class="p-4">
+                    <!-- 实时监控 -->
+                    <div id="realtime-tab" class="tab-content active">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+                            <!-- 传感器1图表 -->
+                            <div class="bg-dark-lighter rounded-lg p-3">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h3 class="text-sm font-medium">传感器1数据</h3>
+                                    <div class="text-xs text-gray-400">
+                                        <span id="sensor1-value">0.00</span>
+                                        <span class="ml-1">mV</span>
+                                    </div>
+                                </div>
+                                <div class="h-40">
+                                    <canvas id="sensor1-chart"></canvas>
+                                </div>
+                            </div>
+                            
+                            <!-- 传感器2图表 -->
+                            <div class="bg-dark-lighter rounded-lg p-3">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h3 class="text-sm font-medium">传感器2数据</h3>
+                                    <div class="text-xs text-gray-400">
+                                        <span id="sensor2-value">0.00</span>
+                                        <span class="ml-1">mV</span>
+                                    </div>
+                                </div>
+                                <div class="h-40">
+                                    <canvas id="sensor2-chart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+                            <!-- 传感器3图表 -->
+                            <div class="bg-dark-lighter rounded-lg p-3">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h3 class="text-sm font-medium">传感器3数据</h3>
+                                    <div class="text-xs text-gray-400">
+                                        <span id="sensor3-value">0.00</span>
+                                        <span class="ml-1">mV</span>
+                                    </div>
+                                </div>
+                                <div class="h-40">
+                                    <canvas id="sensor3-chart"></canvas>
+                                </div>
+                            </div>
+                            
+                            <!-- 传感器4图表 -->
+                            <div class="bg-dark-lighter rounded-lg p-3">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h3 class="text-sm font-medium">传感器4数据</h3>
+                                    <div class="text-xs text-gray-400">
+                                        <span id="sensor4-value">0.00</span>
+                                        <span class="ml-1">mV</span>
+                                    </div>
+                                </div>
+                                <div class="h-40">
+                                    <canvas id="sensor4-chart"></canvas>
+                                </div>
+                            </div>
+                            
+                            <!-- 状态指示器 -->
+                            <div class="bg-dark-lighter rounded-lg p-3">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h3 class="text-sm font-medium">系统状态</h3>
+                                    <div class="text-xs text-gray-400">
+                                        <span id="system-status">正常</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-center justify-center h-40">
+                                    <div class="relative w-32 h-32">
+                                        <canvas id="status-gauge"></canvas>
+                                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                            <span class="text-2xl font-bold" id="status-value">100</span>
+                                            <span class="text-xs text-gray-400">状态值</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 原始数据显示 -->
+                        <div class="bg-dark-lighter rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="text-sm font-medium">原始数据</h3>
+                                <div class="flex space-x-2">
+                                    <button id="clear-data" class="text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 py-1 px-2 rounded transition-colors">
+                                        <i class="fa fa-trash-o mr-1"></i> 清空
+                                    </button>
+                                    <button id="save-data" class="text-xs bg-primary hover:bg-blue-600 text-white py-1 px-2 rounded transition-colors">
+                                        <i class="fa fa-download mr-1"></i> 保存
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="raw-data" class="h-40 overflow-y-auto bg-dark border border-gray-700 rounded p-2 text-xs font-mono whitespace-pre scrollbar-hide">
+                                <!-- 原始数据将在这里显示 -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 历史数据 -->
+                    <div id="historical-tab" class="tab-content hidden">
+                        <div class="bg-dark-lighter rounded-lg p-4 mb-4">
+                            <div class="flex flex-wrap gap-4 mb-4">
+                                <div class="flex-1 min-w-[200px]">
+                                    <label class="block text-sm font-medium text-gray-400 mb-1">日期范围</label>
+                                    <div class="flex space-x-2">
+                                        <input type="date" id="date-from" class="flex-1 bg-dark border border-gray-700 rounded px-2 py-1 text-sm focus:outline-none focus:border-primary">
+                                        <input type="date" id="date-to" class="flex-1 bg-dark border border-gray-700 rounded px-2 py-1 text-sm focus:outline-none focus:border-primary">
+                                    </div>
+                                </div>
+                                <div class="flex-1 min-w-[200px]">
+                                    <label class="block text-sm font-medium text-gray-400 mb-1">传感器选择</label>
+                                    <div class="relative">
+                                        <select id="history-sensor" class="w-full bg-dark border border-gray-700 rounded px-2 py-1 text-sm appearance-none focus:outline-none focus:border-primary">
+                                            <option value="all">所有传感器</option>
+                                            <option value="sensor1">传感器1</option>
+                                            <option value="sensor2">传感器2</option>
+                                            <option value="sensor3">传感器3</option>
+                                            <option value="sensor4">传感器4</option>
+                                        </select>
+                                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+                                            <i class="fa fa-chevron-down text-xs"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-end">
+                                    <button id="load-history" class="bg-primary hover:bg-blue-600 text-white py-1 px-4 rounded text-sm transition-colors">
+                                        <i class="fa fa-search mr-1"></i> 加载数据
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- 历史数据图表 -->
+                            <div class="h-64">
+                                <canvas id="history-chart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <!-- 历史数据表格 -->
+                        <div class="bg-dark-lighter rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="text-sm font-medium">历史数据记录</h3>
+                                <div class="flex space-x-2">
+                                    <button id="export-csv" class="text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 py-1 px-2 rounded transition-colors">
+                                        <i class="fa fa-file-text-o mr-1"></i> 导出CSV
+                                    </button>
+                                    <button id="export-excel" class="text-xs bg-green-600 hover:bg-green-700 text-white py-1 px-2 rounded transition-colors">
+                                        <i class="fa fa-file-excel-o mr-1"></i> 导出Excel
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-700">
+                                    <thead>
+                                        <tr>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">时间戳</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">传感器1</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">传感器2</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">传感器3</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">传感器4</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">状态</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="history-table-body" class="divide-y divide-gray-700">
+                                        <!-- 历史数据将在这里显示 -->
+                                        <tr>
+                                            <td colspan="6" class="px-4 py-4 text-center text-sm text-gray-500">暂无数据</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="flex justify-between items-center mt-2 text-xs text-gray-400">
+                                <div>显示 <span id="history-count">0</span> 条记录</div>
+                                <div class="flex space-x-1">
+                                    <button class="px-2 py-1 rounded hover:bg-dark transition-colors disabled:opacity-50" id="prev-page" disabled>
+                                        <i class="fa fa-chevron-left"></i>
+                                    </button>
+                                    <span id="page-info">1 / 0</span>
+                                    <button class="px-2 py-1 rounded hover:bg-dark transition-colors disabled:opacity-50" id="next-page" disabled>
+                                        <i class="fa fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 数据比较 -->
+                    <div id="comparison-tab" class="tab-content hidden">
+                        <div class="bg-dark-lighter rounded-lg p-4 mb-4">
+                            <div class="flex flex-wrap gap-4 mb-4">
+                                <div class="flex-1 min-w-[200px]">
+                                    <label class="block text-sm font-medium text-gray-400 mb-1">比较类型</label>
+                                    <div class="relative">
+                                        <select id="comparison-type" class="w-full bg-dark border border-gray-700 rounded px-2 py-1 text-sm appearance-none focus:outline-none focus:border-primary">
+                                            <option value="sensor">传感器间比较</option>
+                                            <option value="time">时间序列比较</option>
+                                            <option value="threshold">阈值比较</option>
+                                        </select>
+                                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+                                            <i class="fa fa-chevron-down text-xs"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex-1 min-w-[200px]">
+                                    <label class="block text-sm font-medium text-gray-400 mb-1">传感器选择</label>
+                                    <div class="flex flex-wrap gap-2">
+                                        <label class="inline-flex items-center">
+                                            <input type="checkbox" class="sensor-compare" value="sensor1" checked class="rounded bg-dark border-gray-700 text-primary focus:ring-primary">
+                                            <span class="ml-1 text-xs">传感器1</span>
+                                        </label>
+                                        <label class="inline-flex items-center">
+                                            <input type="checkbox" class="sensor-compare" value="sensor2" checked class="rounded bg-dark border-gray-700 text-primary focus:ring-primary">
+                                            <span class="ml-1 text-xs">传感器2</span>
+                                        </label>
+                                        <label class="inline-flex items-center">
+                                            <input type="checkbox" class="sensor-compare" value="sensor3" checked class="rounded bg-dark border-gray-700 text-primary focus:ring-primary">
+                                            <span class="ml-1 text-xs">传感器3</span>
+                                        </label>
+                                        <label class="inline-flex items-center">
+                                            <input type="checkbox" class="sensor-compare" value="sensor4" checked class="rounded bg-dark border-gray-700 text-primary focus:ring-primary">
+                                            <span class="ml-1 text-xs">传感器4</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="flex items-end">
+                                    <button id="compare-data" class="bg-primary hover:bg-blue-600 text-white py-1 px-4 rounded text-sm transition-colors">
+                                        <i class="fa fa-exchange mr-1"></i> 比较数据
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- 比较图表 -->
+                            <div class="h-64">
+                                <canvas id="comparison-chart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <!-- 比较结果 -->
+                        <div class="bg-dark-lighter rounded-lg p-4">
+                            <h3 class="text-sm font-medium mb-2">比较结果分析</h3>
+                            <div id="comparison-result" class="p-3 bg-dark border border-gray-700 rounded text-sm">
+                                <p class="text-gray-400">请选择比较类型并点击"比较数据"按钮查看分析结果。</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 数据分析 -->
+                    <div id="analysis-tab" class="tab-content hidden">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+                            <!-- 数据统计 -->
+                            <div class="bg-dark-lighter rounded-lg p-4">
+                                <h3 class="text-sm font-medium mb-3">数据统计</h3>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div class="bg-dark rounded p-2">
+                                        <div class="text-xs text-gray-400">平均值</div>
+                                        <div class="text-lg font-semibold" id="stat-avg">0.00</div>
+                                    </div>
+                                    <div class="bg-dark rounded p-2">
+                                        <div class="text-xs text-gray-400">最大值</div>
+                                        <div class="text-lg font-semibold" id="stat-max">0.00</div>
+                                    </div>
+                                    <div class="bg-dark rounded p-2">
+                                        <div class="text-xs text-gray-400">最小值</div>
+                                        <div class="text-lg font-semibold" id="stat-min">0.00</div>
+                                    </div>
+                                    <div class="bg-dark rounded p-2">
+                                        <div class="text-xs text-gray-400">标准差</div>
+                                        <div class="text-lg font-semibold" id="stat-std">0.00</div>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <label class="block text-xs text-gray-400 mb-1">选择传感器</label>
+                                    <div class="relative">
+                                        <select id="stat-sensor" class="w-full bg-dark border border-gray-700 rounded px-2 py-1 text-sm appearance-none focus:outline-none focus:border-primary">
+                                            <option value="sensor1">传感器1</option>
+                                            <option value="sensor2">传感器2</option>
+                                            <option value="sensor3">传感器3</option>
+                                            <option value="sensor4">传感器4</option>
+                                        </select>
+                                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+                                            <i class="fa fa-chevron-down text-xs"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 异常检测 -->
+                            <div class="bg-dark-lighter rounded-lg p-4">
+                                <div class="flex justify-between items-center mb-3">
+                                    <h3 class="text-sm font-medium">异常检测</h3>
+                                    <button id="detect-anomalies" class="text-xs bg-primary hover:bg-blue-600 text-white py-1 px-2 rounded transition-colors">
+                                        <i class="fa fa-search mr-1"></i> 检测异常
+                                    </button>
+                                </div>
+                                <div class="h-40">
+                                    <canvas id="anomaly-chart"></canvas>
+                                </div>
+                                <div class="mt-2 text-xs text-gray-400">
+                                    <div class="flex items-center">
+                                        <span class="inline-block w-3 h-3 rounded-full bg-danger mr-1"></span>
+                                        <span>检测到 <span id="anomaly-count">0</span> 个异常点</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 智能分析 -->
+                        <div class="bg-dark-lighter rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <h3 class="text-sm font-medium">智能分析</h3>
+                                <button id="run-analysis" class="text-xs bg-primary hover:bg-blue-600 text-white py-1 px-2 rounded transition-colors">
+                                    <i class="fa fa-line-chart mr-1"></i> 运行分析
+                                </button>
+                            </div>
+                            <div id="analysis-result" class="p-3 bg-dark border border-gray-700 rounded text-sm">
+                                <p class="text-gray-400">点击"运行分析"按钮开始智能数据分析。</p>
+                            </div>
+                            <div class="mt-3 h-40">
+                                <canvas id="trend-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部状态栏 -->
+    <footer class="bg-secondary border-t border-gray-700 py-2">
+        <div class="container mx-auto px-4 flex flex-wrap justify-between items-center text-xs text-gray-400">
+            <div class="flex items-center space-x-4 mb-2 sm:mb-0">
+                <div class="flex items-center">
+                    <span class="inline-block w-2 h-2 rounded-full bg-primary mr-1"></span>
+                    <span>串口数据比较系统 v1.0.0</span>
+                </div>
+                <div id="connection-info">未连接到串口</div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div id="data-stats">接收: 0 字节 | 发送: 0 字节</div>
+                <div id="system-time">2023-07-21 15:30:45</div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 设置弹窗 -->
+    <div id="settings-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-secondary rounded-lg shadow-xl p-4 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-semibold">系统设置</h2>
+                <button id="close-settings" class="text-gray-400 hover:text-white">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">数据显示格式</label>
+                    <div class="relative">
+                        <select id="data-format" class="w-full bg-dark-lighter border border-gray-700 rounded px-3 py-2 appearance-none focus:outline-none focus:border-primary">
+                            <option value="decimal">十进制</option>
+                            <option value="hex">十六进制</option>
+                            <option value="binary">二进制</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+                            <i class="fa fa-chevron-down text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">图表刷新频率 (ms)</label>
+                    <input type="range" id="chart-refresh" min="100" max="2000" step="100" value="500" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>100ms</span>
+                        <span id="refresh-value">500ms</span>
+                        <span>2000ms</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">数据存储设置</label>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm">自动保存历史数据</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="auto-save" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">异常检测阈值 (%)</label>
+                    <input type="range" id="anomaly-threshold" min="5" max="50" step="1" value="20" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>5%</span>
+                        <span id="threshold-value">20%</span>
+                        <span>50%</span>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end space-x-3">
+                <button id="cancel-settings" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded transition-colors">
+                    取消
+                </button>
+                <button id="apply-settings" class="px-4 py-2 bg-primary hover:bg-blue-600 text-white rounded transition-colors">
+                    应用
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知弹窗 -->
+    <div id="notification" class="fixed bottom-4 right-4 bg-dark-light border-l-4 border-primary text-white px-4 py-3 rounded shadow-lg transform translate-y-full opacity-0 transition-all duration-300 z-50 max-w-xs">
+        <div class="flex items-start">
+            <div class="flex-shrink-0">
+                <i id="notification-icon" class="fa fa-info-circle text-primary"></i>
+            </div>
+            <div class="ml-3 w-0 flex-1">
+                <p id="notification-message" class="text-sm font-medium"></p>
+            </div>
+            <div class="ml-4 flex-shrink-0 flex">
+                <button id="close-notification" class="inline-flex text-gray-400 hover:text-white focus:outline-none">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let isConnected = false;
+        let isSimulating = false;
+        let simulationInterval = null;
+        let receivedDataCount = 0;
+        let sentDataCount = 0;
+        let lastUpdateTime = 0;
+        let dataRate = 0;
+        let anomalyThreshold = 20; // 异常检测阈值百分比
+        
+        // 图表数据
+        const chartData = {
+            sensor1: Array(30).fill(null),
+            sensor2: Array(30).fill(null),
+            sensor3: Array(30).fill(null),
+            sensor4: Array(30).fill(null),
+            timestamps: Array(30).fill('')
+        };
+        
+        // 历史数据存储
+        let historicalData = [];
+        
+        // 当前选中的选项卡
+        let currentTab = 'realtime';
+        
+        // 图表实例
+        let sensorCharts = {};
+        let statusGauge = null;
+        let historyChart = null;
+        let comparisonChart = null;
+        let anomalyChart = null;
+        let trendChart = null;
+        
+        // DOM 元素加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化图表
+            initCharts();
+            
+            // 初始化事件监听
+            initEventListeners();
+            
+            // 初始化日期选择器
+            initDatePickers();
+            
+            // 更新系统时间
+            updateSystemTime();
+            setInterval(updateSystemTime, 1000);
+            
+            // 初始化通知
+            initNotification();
+        });
+        
+        // 初始化图表
+        function initCharts() {
+            // 传感器1图表
+            sensorCharts.sensor1 = new Chart(
+                document.getElementById('sensor1-chart').getContext('2d'),
+                createSensorChartConfig('rgba(33, 150, 243, 0.7)')
+            );
+            
+            // 传感器2图表
+            sensorCharts.sensor2 = new Chart(
+                document.getElementById('sensor2-chart').getContext('2d'),
+                createSensorChartConfig('rgba(76, 175, 80, 0.7)')
+            );
+            
+            // 传感器3图表
+            sensorCharts.sensor3 = new Chart(
+                document.getElementById('sensor3-chart').getContext('2d'),
+                createSensorChartConfig('rgba(255, 193, 7, 0.7)')
+            );
+            
+            // 传感器4图表
+            sensorCharts.sensor4 = new Chart(
+                document.getElementById('sensor4-chart').getContext('2d'),
+                createSensorChartConfig('rgba(244, 67, 54, 0.7)')
+            );
+            
+            // 状态仪表盘
+            statusGauge = new Chart(
+                document.getElementById('status-gauge').getContext('2d'),
+                createGaugeChartConfig()
+            );
+            
+            // 历史数据图表
+            historyChart = new Chart(
+                document.getElementById('history-chart').getContext('2d'),
+                createHistoryChartConfig()
+            );
+            
+            // 比较图表
+            comparisonChart = new Chart(
+                document.getElementById('comparison-chart').getContext('2d'),
+                createComparisonChartConfig()
+            );
+            
+            // 异常检测图表
+            anomalyChart = new Chart(
+                document.getElementById('anomaly-chart').getContext('2d'),
+                createAnomalyChartConfig()
+            );
+            
+            // 趋势分析图表
+            trendChart = new Chart(
+                document.getElementById('trend-chart').getContext('2d'),
+                createTrendChartConfig()
+            );
+        }
+        
+        // 创建传感器图表配置
+        function createSensorChartConfig(lineColor) {
+            return {
+                type: 'line',
+                data: {
+                    labels: Array(30).fill(''),
+                    datasets: [{
+                        label: '传感器数据',
+                        data: Array(30).fill(null),
+                        borderColor: lineColor,
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 0
+                    },
+                    scales: {
+                        x: {
+                            display: false
+                        },
+                        y: {
+                            display: false,
+                            min: 0,
+                            max: 1000
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: true,
+                            mode: 'index',
+                            intersect: false
+                        }
+                    }
+                }
+            };
+        }
+        
+        // 创建仪表盘图表配置
+        function createGaugeChartConfig() {
+            return {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [100, 0],
+                        backgroundColor: [
+                            'rgba(76, 175, 80, 0.7)',
+                            'rgba(30, 41, 59, 0.3)'
+                        ],
+                        borderWidth: 0,
+                        circumference: 180,
+                        rotation: 270
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: false
+                        }
+                    }
+                }
+            };
+        }
+        
+        // 创建历史数据图表配置
+        function createHistoryChartConfig() {
+            return {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '传感器1',
+                            data: [],
+                            borderColor: 'rgba(33, 150, 243, 0.7)',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.4
+                        },
+                        {
+                            label: '传感器2',
+                            data: [],
+                            borderColor: 'rgba(76, 175, 80, 0.7)',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.4
+                        },
+                        {
+                            label: '传感器3',
+                            data: [],
+                            borderColor: 'rgba(255, 193, 7, 0.7)',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.4
+                        },
+                        {
+                            label: '传感器4',
+                            data: [],
+                            borderColor: 'rgba(244, 67, 54, 0.7)',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(75, 85, 99, 0.2)'
+                            },
+                            ticks: {
+                                color: 'rgba(156, 163, 175, 0.7)',
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 10
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(75, 85, 99, 0.2)'
+                            },
+                            ticks: {
+                                color: 'rgba(156, 163, 175, 0.7)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: 'rgba(156, 163, 175, 0.7)',
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    }
+                }
+            };
+        }
+        
+        // 创建比较图表配置
+        function createComparisonChartConfig() {
+            return {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '传感器1',
+                            data: [],
+                            borderColor: 'rgba(33, 150, 243, 0.7)',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.4
+                        },
+                        {
+                            label: '传感器2',
+                            data: [],
+                            borderColor: 'rgba(76, 175, 80, 0.7)',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.4
+                        },
+                        {
+                            label: '传感器3',
+                            data: [],
+                            borderColor: 'rgba(255, 193, 7, 0.7)',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.4
+                        },
+                        {
+                            label: '传感器4',
+                            data: [],
+                            borderColor: 'rgba(244, 67, 54, 0.7)',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(75, 85, 99, 0.2)'
+                            },
+                            ticks: {
+                                color: 'rgba(156, 163, 175, 0.7)',
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 10
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(75, 85, 99, 0.2)'
+                            },
+                            ticks: {
+                                color: 'rgba(156, 163, 175, 0.7)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: 'rgba(156, 163, 175, 0.7)',
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    }
+                }
+            };
+        }
+        
+        // 创建异常检测图表配置
+        function createAnomalyChartConfig() {
+            return {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: '正常数据',
+                            data: [],
+                            backgroundColor: 'rgba(76, 175, 80, 0.7)',
+                            borderColor: 'transparent',
+                            pointRadius: 5,
+                            pointHoverRadius: 7
+                        },
+                        {
+                            label: '异常数据',
+                            data: [],
+                            backgroundColor: 'rgba(244, 67, 54, 0.7)',
+                            borderColor: 'transparent',
+                            pointRadius: 5,
+                            pointHoverRadius: 7
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: '时间',
+                                color: 'rgba(156, 163, 175, 0.7)'
+                            },
+                            grid: {
+                                color: 'rgba(75, 85, 99, 0.2)'
+                            },
+                            ticks: {
+                                color: 'rgba(156, 163, 175, 0.7)',
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 5
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: '数值',
+                                color: 'rgba(156, 163, 175, 0.7)'
+                            },
+                            grid: {
+                                color: 'rgba(75, 85, 99, 0.2)'
+                            },
+                            ticks: {
+                                color: 'rgba(156, 163, 175, 0.7)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: 'rgba(156, 163, 175, 0.7)',
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const point = context.raw;
+                                    return `${context.dataset.label}: ${point.y} (${new Date(point.x).toLocaleTimeString()})`;
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+        }
+        
+        // 创建趋势分析图表配置
+        function createTrendChartConfig() {
+            return {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '实际数据',
+                            data: [],
+                            borderColor: 'rgba(33, 150, 243, 0.7)',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.4
+                        },
+                        {
+                            label: '趋势线',
+                            data: [],
+                            borderColor: 'rgba(255, 193, 7, 0.7)',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(75, 85, 99, 0.2)'
+                            },
+                            ticks: {
+                                color: 'rgba(156, 163, 175, 0.7)',
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 5
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(75, 85, 99, 0.2)'
+                            },
+                            ticks: {
+                                color: 'rgba(156, 163, 175, 0.7)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: 'rgba(156, 163, 175, 0.7)',
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    }
+                }
+            };
+        }
+        
+        // 初始化事件监听
+        function initEventListeners() {
+            // 连接按钮
+            document.getElementById('connect-btn').addEventListener('click', toggleConnection);
+            
+            // 模拟数据开关
+            document.getElementById('simulate-data').addEventListener('change', toggleSimulation);
+            
+            // 更新频率滑块
+            document.getElementById('update-frequency').addEventListener('input', function() {
+                const value = this.value;
+                document.getElementById('frequency-value').textContent = `${value}ms`;
+                
+                if (isSimulating) {
+                    clearInterval(simulationInterval);
+                    simulationInterval = setInterval(generateSimulatedData, parseInt(value));
+                }
+            });
+            
+            // 异常概率滑块
+            document.getElementById('anomaly-probability').addEventListener('input', function() {
+                document.getElementById('anomaly-value').textContent = `${this.value}%`;
+            });
+            
+            // 清空数据按钮
+            document.getElementById('clear-data').addEventListener('click', clearRawData);
+            
+            // 保存数据按钮
+            document.getElementById('save-data').addEventListener('click', saveData);
+            
+            // 保存配置按钮
+            document.getElementById('save-config').addEventListener('click', saveConfig);
+            
+            // 选项卡切换
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const tabId = this.dataset.tab;
+                    switchTab(tabId);
+                });
+            });
+            
+            // 加载历史数据按钮
+            document.getElementById('load-history').addEventListener('click', loadHistoricalData);
+            
+            // 导出CSV按钮
+            document.getElementById('export-csv').addEventListener('click', exportCSV);
+            
+            // 导出Excel按钮
+            document.getElementById('export-excel').addEventListener('click', exportExcel);
+            
+            // 比较数据按钮
+            document.getElementById('compare-data').addEventListener('click', compareData);
+            
+            // 检测异常按钮
+            document.getElementById('detect-anomalies').addEventListener('click', detectAnomalies);
+            
+            // 运行分析按钮
+            document.getElementById('run-analysis').addEventListener('click', runAnalysis);
+            
+            // 设置按钮
+            document.getElementById('settings-btn').addEventListener('click', openSettings);
+            
+            // 关闭设置按钮
+            document.getElementById('close-settings').addEventListener('click', closeSettings);
+            document.getElementById('cancel-settings').addEventListener('click', closeSettings);
+            document.getElementById('apply-settings').addEventListener('click', applySettings);
+            
+            // 图表刷新频率滑块
+            document.getElementById('chart-refresh').addEventListener('input', function() {
+                document.getElementById('refresh-value').textContent = `${this.value}ms`;
+            });
+            
+            // 异常检测阈值滑块
+            document.getElementById('anomaly-threshold').addEventListener('input', function() {
+                document.getElementById('threshold-value').textContent = `${this.value}%`;
+                anomalyThreshold = parseInt(this.value);
+            });
+            
+            // 主题切换按钮
+            document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+            
+            // 关闭通知按钮
+            document.getElementById('close-notification').addEventListener('click', hideNotification);
+            
+            // 分页按钮
+            document.getElementById('prev-page').addEventListener('click', goToPrevPage);
+            document.getElementById('next-page').addEventListener('click', goToNextPage);
+        }
+        
+        // 初始化日期选择器
+        function initDatePickers() {
+            const today = new Date();
+            const oneWeekAgo = new Date();
+            oneWeekAgo.setDate(today.getDate() - 7);
+            
+            document.getElementById('date-from').valueAsDate = oneWeekAgo;
+            document.getElementById('date-to').valueAsDate = today;
+        }
+        
+        // 更新系统时间
+        function updateSystemTime() {
+            const now = new Date();
+            const options = { 
+                year: 'numeric', 
+                month: '2-digit', 
+                day: '2-digit',
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit',
+                hour12: false
+            };
+            document.getElementById('system-time').textContent = now.toLocaleString('zh-CN', options);
+        }
+        
+        // 初始化通知
+        function initNotification() {
+            // 自动隐藏通知
+            setTimeout(hideNotification, 5000);
+        }
+        
+        // 显示通知
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            const notificationMessage = document.getElementById('notification-message');
+            const notificationIcon = document.getElementById('notification-icon');
+            
+            notificationMessage.textContent = message;
+            
+            // 设置通知类型
+            notification.className = notification.className.replace(/border-\w+/, '');
+            notificationIcon.className = notificationIcon.className.replace(/fa-\w+-\w+/, '');
+            
+            switch (type) {
+                case 'success':
+                    notification.classList.add('border-success');
+                    notificationIcon.classList.add('fa-check-circle', 'text-success');
+                    break;
+                case 'error':
+                    notification.classList.add('border-danger');
+                    notificationIcon.classList.add('fa-exclamation-circle', 'text-danger');
+                    break;
+                case 'warning':
+                    notification.classList.add('border-warning');
+                    notificationIcon.classList.add('fa-exclamation-triangle', 'text-warning');
+                    break;
+                default:
+                    notification.classList.add('border-primary');
+                    notificationIcon.classList.add('fa-info-circle', 'text-primary');
+            }
+            
+            // 显示通知
+            notification.classList.remove('translate-y-full', 'opacity-0');
+            
+            // 自动隐藏
+            setTimeout(hideNotification, 5000);
+        }
+        
+        // 隐藏通知
+        function hideNotification() {
+            const notification = document.getElementById('notification');
+            notification.classList.add('translate-y-full', 'opacity-0');
+        }
+        
+        // 切换连接状态
+        function toggleConnection() {
+            const connectBtn = document.getElementById('connect-btn');
+            const connectionStatus = document.getElementById('connection-status');
+            const connectionInfo = document.getElementById('connection-info');
+            
+            if (isConnected) {
+                // 断开连接
+                isConnected = false;
+                connectBtn.innerHTML = '<i class="fa fa-connectdevelop mr-2"></i> 连接';
+                connectBtn.classList.remove('bg-danger');
+                connectBtn.classList.add('bg-primary');
+                
+                connectionStatus.innerHTML = '<span class="inline-block w-3 h-3 rounded-full bg-danger mr-1 animate-pulse"></span><span>未连接</span>';
+                connectionInfo.textContent = '未连接到串口';
+                
+                // 停止模拟数据
+                if (isSimulating) {
+                    toggleSimulation();
+                }
+                
+                showNotification('已断开串口连接');
+            } else {
+                // 连接
+                isConnected = true;
+                connectBtn.innerHTML = '<i class="fa fa-disconnect mr-2"></i> 断开';
+                connectBtn.classList.remove('bg-primary');
+                connectBtn.classList.add('bg-danger');
+                
+                connectionStatus.innerHTML = '<span class="inline-block w-3 h-3 rounded-full bg-success mr-1"></span><span>已连接</span>';
+                
+                // 获取串口配置
+                const comPort = document.getElementById('com-port').value;
+                const baudRate = document.getElementById('baud-rate').value;
+                
+                connectionInfo.textContent = `已连接到 ${comPort} (${baudRate} bps)`;
+                
+                // 如果启用了模拟数据，则开始生成
+                if (document.getElementById('simulate-data').checked) {
+                    toggleSimulation();
+                }
+                
+                showNotification(`已连接到 ${comPort} (${baudRate} bps)`);
+            }
+        }
+        
+        // 切换模拟数据
+        function toggleSimulation() {
+            const simulateCheckbox = document.getElementById('simulate-data');
+            isSimulating = simulateCheckbox.checked;
+            
+            if (isSimulating) {
+                // 开始模拟
+                const frequency = parseInt(document.getElementById('update-frequency').value);
+                simulationInterval = setInterval(generateSimulatedData, frequency);
+                showNotification('已开始生成模拟数据');
+            } else {
+                // 停止模拟
+                clearInterval(simulationInterval);
+                showNotification('已停止生成模拟数据');
+            }
+        }
+        
+        // 生成模拟数据
+        function generateSimulatedData() {
+            if (!isConnected) return;
+            
+            const now = new Date();
+            const timestamp = now.toISOString();
+            
+            // 生成基础数据（带有小的随机波动）
+            const baseValue1 = 500 + Math.sin(now.getTime() / 10000) * 100;
+            const baseValue2 = 400 + Math.cos(now.getTime() / 8000) * 80;
+            const baseValue3 = 600 + Math.sin(now.getTime() / 12000) * 120;
+            const baseValue4 = 300 + Math.cos(now.getTime() / 15000) * 150;
+            
+            // 添加随机波动
+            const value1 = baseValue1 + (Math.random() * 20 - 10);
+            const value2 = baseValue2 + (Math.random() * 15 - 7.5);
+            const value3 = baseValue3 + (Math.random() * 25 - 12.5);
+            const value4 = baseValue4 + (Math.random() * 30 - 15);
+            
+            // 可能添加异常值
+            const anomalyProb = parseInt(document.getElementById('anomaly-probability').value) / 100;
+            const isAnomaly1 = Math.random() < anomalyProb;
+            const isAnomaly2 = Math.random() < anomalyProb;
+            const isAnomaly3 = Math.random() < anomalyProb;
+            const isAnomaly4 = Math.random() < anomalyProb;
+            
+            const finalValue1 = isAnomaly1 ? value1 * (1 + (Math.random() * 0.4 + 0.1) * (Math.random() > 0.5 ? 1 : -1)) : value1;
+            const finalValue2 = isAnomaly2 ? value2 * (1 + (Math.random() * 0.4 + 0.1) * (Math.random() > 0.5 ? 1 : -1)) : value2;
+            const finalValue3 = isAnomaly3 ? value3 * (1 + (Math.random() * 0.4 + 0.1) * (Math.random() > 0.5 ? 1 : -1)) : value3;
+            const finalValue4 = isAnomaly4 ? value4 * (1 + (Math.random() * 0.4 + 0.1) * (Math.random() > 0.5 ? 1 : -1)) : value4;
+            
+            // 确定系统状态
+            let status = '正常';
+            let statusValue = 100;
+            
+            if (isAnomaly1 || isAnomaly2 || isAnomaly3 || isAnomaly4) {
+                status = '异常';
+                statusValue = 20;
+                
+                // 如果有多个异常，状态值更低
+                const anomalyCount = [isAnomaly1, isAnomaly2, isAnomaly3, isAnomaly4].filter(Boolean).length;
+                statusValue = 20 - (anomalyCount * 5);
+            } else if (finalValue1 > 600 || finalValue2 > 500 || finalValue3 > 700 || finalValue4 > 400) {
+                status = '警告';
+                statusValue = 60;
+            }
+            
+            // 创建数据对象
+            const data = {
+                timestamp: timestamp,
+                sensor1: finalValue1,
+                sensor2: finalValue2,
+                sensor3: finalValue3,
+                sensor4: finalValue4,
+                status: status,
+                isAnomaly: isAnomaly1 || isAnomaly2 || isAnomaly3 || isAnomaly4
+            };
+            
+            // 更新图表数据
+            updateCharts(data);
+            
+            // 更新原始数据显示
+            updateRawDataDisplay(data);
+            
+            // 保存到历史数据
+            if (document.getElementById('auto-save').checked) {
+                saveToHistory(data);
+            }
+            
+            // 更新数据统计
+            updateDataStats(data);
+        }
+        
+        // 更新图表
+        function updateCharts(data) {
+            // 更新传感器图表
+            updateSensorChart('sensor1', data.sensor1);
+            updateSensorChart('sensor2', data.sensor2);
+            updateSensorChart('sensor3', data.sensor3);
+            updateSensorChart('sensor4', data.sensor4);
+            
+            // 更新状态仪表盘
+            updateStatusGauge(data.status);
+            
+            // 获取数据显示格式
+            const dataFormat = document.getElementById('data-format').value;
+            
+            // 更新传感器数值显示
+            document.getElementById('sensor1-value').textContent = formatValue(data.sensor1, dataFormat);
+            document.getElementById('sensor2-value').textContent = formatValue(data.sensor2, dataFormat);
+            document.getElementById('sensor3-value').textContent = formatValue(data.sensor3, dataFormat);
+            document.getElementById('sensor4-value').textContent = formatValue(data.sensor4, dataFormat);
+            
+            // 更新系统状态显示
+            document.getElementById('system-status').textContent = data.status;
+            document.getElementById('status-value').textContent = data.status === '正常' ? '100' : (data.status === '警告' ? '60' : '20');
+            
+            // 如果当前在异常检测选项卡，更新异常检测图表
+            if (currentTab === 'analysis') {
+                updateAnomalyChart();
+            }
+        }
+        
+        // 更新传感器图表
+        function updateSensorChart(sensorId, value) {
+            // 移除最旧的数据点
+            chartData[sensorId].shift();
+            chartData.timestamps.shift();
+            
+            // 添加新的数据点
+            chartData[sensorId].push(value);
+            
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            chartData.timestamps.push(timeStr);
+            
+            // 更新图表
+            sensorCharts[sensorId].data.datasets[0].data = chartData[sensorId];
+            sensorCharts[sensorId].data.labels = chartData.timestamps;
+            sensorCharts[sensorId].update();
+        }
+        
+        // 更新状态仪表盘
+        function updateStatusGauge(status) {
+            let value = 100;
+            let color = 'rgba(76, 175, 80, 0.7)'; // 绿色 - 正常
+            
+            if (status === '警告') {
+                value = 60;
+                color = 'rgba(255, 193, 7, 0.7)'; // 黄色 - 警告
+            } else if (status === '异常') {
+                value = 20;
+                color = 'rgba(244, 67, 54, 0.7)'; // 红色 - 异常
+            }
+            
+            statusGauge.data.datasets[0].data = [value, 100 - value];
+            statusGauge.data.datasets[0].backgroundColor = [color, 'rgba(30, 41, 59, 0.3)'];
+            statusGauge.update();
+        }
+        
+        // 更新原始数据显示
+        function updateRawDataDisplay(data) {
+            const rawDataElement = document.getElementById('raw-data');
+            
+            // 获取数据显示格式
+            const dataFormat = document.getElementById('data-format').value;
+            
+            // 格式化数据
+            const formattedData = `${data.timestamp},${formatValue(data.sensor1, dataFormat)},${formatValue(data.sensor2, dataFormat)},${formatValue(data.sensor3, dataFormat)},${formatValue(data.sensor4, dataFormat)},${data.status}`;
+            
+            // 添加到显示区域
+            const dataLine = document.createElement('div');
+            dataLine.textContent = formattedData;
+            
+            // 如果是异常数据，添加高亮样式
+            if (data.isAnomaly) {
+                dataLine.classList.add('text-danger', 'font-bold');
+            }
+            
+            rawDataElement.appendChild(dataLine);
+            
+            // 滚动到底部
+            rawDataElement.scrollTop = rawDataElement.scrollHeight;
+            
+            // 更新接收数据计数
+            receivedDataCount += formattedData.length;
+            
+            // 计算数据速率
+            const now = Date.now();
+            const timeDiff = now - lastUpdateTime;
+            
+            if (timeDiff > 1000) {
+                dataRate = Math.round((receivedDataCount / timeDiff) * 1000);
+                document.getElementById('data-rate').textContent = `${dataRate} B/s`;
+                lastUpdateTime = now;
+            }
+            
+            // 更新数据统计
+            document.getElementById('data-stats').textContent = `接收: ${receivedDataCount} 字节 | 发送: ${sentDataCount} 字节`;
+        }
+        
+        // 清空原始数据显示
+        function clearRawData() {
+            document.getElementById('raw-data').innerHTML = '';
+            showNotification('已清空原始数据显示');
+        }
+        
+        // 保存数据
+        function saveData() {
+            const rawData = document.getElementById('raw-data').innerText;
+            
+            if (!rawData) {
+                showNotification('没有可保存的数据', 'warning');
+                return;
+            }
+            
+            // 创建Blob对象
+            const blob = new Blob([rawData], { type: 'text/plain' });
+            
+            // 创建下载链接
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            
+            // 设置文件名
+            const now = new Date();
+            const timestamp = now.toISOString().replace(/:/g, '-').split('.')[0];
+            a.download = `serial-data-${timestamp}.txt`;
+            
+            // 触发下载
+            document.body.appendChild(a);
+            a.click();
+            
+            // 清理
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 0);
+            
+            showNotification('数据已保存');
+        }
+        
+        // 保存配置
+        function saveConfig() {
+            const comPort = document.getElementById('com-port').value;
+            const baudRate = document.getElementById('baud-rate').value;
+            const dataBits = document.getElementById('data-bits').value;
+            const stopBits = document.getElementById('stop-bits').value;
+            const parity = document.getElementById('parity').value;
+            
+            // 在实际应用中，这里会将配置保存到本地存储或发送到后端
+            const config = {
+                comPort,
+                baudRate,
+                dataBits,
+                stopBits,
+                parity,
+                lastSaved: new Date().toISOString()
+            };
+            
+            // 保存到本地存储
+            localStorage.setItem('serialConfig', JSON.stringify(config));
+            
+            showNotification('串口配置已保存');
+        }
+        
+        // 切换选项卡
+        function switchTab(tabId) {
+            // 更新当前选项卡
+            currentTab = tabId;
+            
+            // 更新选项卡按钮样式
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add('active', 'text-primary', 'border-b-2', 'border-primary');
+                    btn.classList.remove('text-gray-400');
+                } else {
+                    btn.classList.remove('active', 'text-primary', 'border-b-2', 'border-primary');
+                    btn.classList.add('text-gray-400');
+                }
+            });
+            
+            // 更新选项卡内容显示
+            document.querySelectorAll('.tab-content').forEach(content => {
+                if (content.id === `${tabId}-tab`) {
+                    content.classList.remove('hidden');
+                    content.classList.add('active');
+                } else {
+                    content.classList.add('hidden');
+                    content.classList.remove('active');
+                }
+            });
+            
+            // 如果切换到历史数据选项卡，加载历史数据
+            if (tabId === 'historical') {
+                loadHistoricalData();
+            }
+            
+            // 如果切换到异常检测选项卡，更新异常检测图表
+            if (tabId === 'analysis') {
+                updateAnomalyChart();
+            }
+        }
+        
+        // 保存到历史数据
+        function saveToHistory(data) {
+            // 添加到历史数据数组
+            historicalData.unshift(data);
+            
+            // 限制历史数据大小
+            if (historicalData.length > 1000) {
+                historicalData.pop();
+            }
+            
+            // 保存到本地存储
+            localStorage.setItem('historicalData', JSON.stringify(historicalData));
+        }
+        
+        // 加载历史数据
+        function loadHistoricalData() {
+            // 从本地存储获取历史数据
+            const savedData = localStorage.getItem('historicalData');
+            
+            if (savedData) {
+                historicalData = JSON.parse(savedData);
+            }
+            
+            // 获取日期范围
+            const dateFrom = new Date(document.getElementById('date-from').value);
+            const dateTo = new Date(document.getElementById('date-to').value);
+            dateTo.setHours(23, 59, 59, 999);
+            
+            // 获取传感器选择
+            const sensorSelect = document.getElementById('history-sensor').value;
+            
+            // 筛选数据
+            const filteredData = historicalData.filter(data => {
+                const dataDate = new Date(data.timestamp);
+                return dataDate >= dateFrom && dataDate <= dateTo;
+            });
+            
+            // 更新历史数据图表
+            updateHistoryChart(filteredData, sensorSelect);
+            
+            // 更新历史数据表格
+            updateHistoryTable(filteredData);
+            
+            // 更新记录计数
+            document.getElementById('history-count').textContent = filteredData.length;
+        }
+        
+        // 更新历史数据图表
+        function updateHistoryChart(data, sensorSelect) {
+            // 准备数据
+            const timestamps = data.map(item => {
+                const date = new Date(item.timestamp);
+                return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            });
+            
+            const sensor1Data = data.map(item => item.sensor1);
+            const sensor2Data = data.map(item => item.sensor2);
+            const sensor3Data = data.map(item => item.sensor3);
+            const sensor4Data = data.map(item => item.sensor4);
+            
+            // 更新图表数据
+            historyChart.data.labels = timestamps;
+            
+            if (sensorSelect === 'all') {
+                historyChart.data.datasets.forEach((dataset, index) => {
+                    dataset.hidden = false;
+                });
+                historyChart.data.datasets[0].data = sensor1Data;
+                historyChart.data.datasets[1].data = sensor2Data;
+                historyChart.data.datasets[2].data = sensor3Data;
+                historyChart.data.datasets[3].data = sensor4Data;
+            } else {
+                historyChart.data.datasets.forEach((dataset, index) => {
+                    dataset.hidden = index !== parseInt(sensorSelect.replace('sensor', '')) - 1;
+                });
+                
+                const sensorIndex = parseInt(sensorSelect.replace('sensor', '')) - 1;
+                const sensorData = [sensor1Data, sensor2Data, sensor3Data, sensor4Data][sensorIndex];
+                historyChart.data.datasets[sensorIndex].data = sensorData;
+            }
+            
+            historyChart.update();
+        }
+        
+        // 更新历史数据表格
+        function updateHistoryTable(data) {
+            const tableBody = document.getElementById('history-table-body');
+            tableBody.innerHTML = '';
+            
+            if (data.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td colspan="6" class="px-4 py-4 text-center text-sm text-gray-500">暂无数据</td>';
+                tableBody.appendChild(row);
+                return;
+            }
+            
+            // 分页处理
+            const pageSize = 10;
+            const currentPage = 1;
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, data.length);
+            const pageData = data.slice(startIndex, endIndex);
+            
+            // 创建表格行
+            pageData.forEach(item => {
+                const row = document.createElement('tr');
+                
+                // 格式化时间戳
+                const date = new Date(item.timestamp);
+                const formattedDate = date.toLocaleString('zh-CN', { 
+                    year: 'numeric', 
+                    month: '2-digit', 
+                    day: '2-digit',
+                    hour: '2-digit', 
+                    minute: '2-digit', 
+                    second: '2-digit',
+                    hour12: false
+                });
+                
+                // 获取数据显示格式
+                const dataFormat = document.getElementById('data-format').value;
+                
+                // 设置单元格内容
+                row.innerHTML = `
+                    <td class="px-4 py-2 text-sm">${formattedDate}</td>
+                    <td class="px-4 py-2 text-sm">${formatValue(item.sensor1, dataFormat)}</td>
+                    <td class="px-4 py-2 text-sm">${formatValue(item.sensor2, dataFormat)}</td>
+                    <td class="px-4 py-2 text-sm">${formatValue(item.sensor3, dataFormat)}</td>
+                    <td class="px-4 py-2 text-sm">${formatValue(item.sensor4, dataFormat)}</td>
+                    <td class="px-4 py-2 text-sm">
+                        <span class="px-2 py-1 rounded text-xs ${
+                            item.status === '正常' ? 'bg-success bg-opacity-20 text-success' : 
+                            item.status === '警告' ? 'bg-warning bg-opacity-20 text-warning' : 
+                            'bg-danger bg-opacity-20 text-danger'
+                        }">
+                            ${item.status}
+                        </span>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+            
+            // 更新分页信息
+            document.getElementById('page-info').textContent = `${currentPage} / ${Math.ceil(data.length / pageSize)}`;
+            
+            // 更新分页按钮状态
+            document.getElementById('prev-page').disabled = currentPage === 1;
+            document.getElementById('next-page').disabled = currentPage === Math.ceil(data.length / pageSize);
+        }
+        
+        // 导出CSV
+        function exportCSV() {
+            // 获取历史数据
+            const savedData = localStorage.getItem('historicalData');
+            
+            if (!savedData) {
+                showNotification('没有可导出的历史数据', 'warning');
+                return;
+            }
+            
+            const data = JSON.parse(savedData);
+            
+            // 创建CSV内容
+            let csvContent = 'data:text/csv;charset=utf-8,';
+            csvContent += '时间戳,传感器1,传感器2,传感器3,传感器4,状态\n';
+            
+            data.forEach(item => {
+                csvContent += `${item.timestamp},${item.sensor1.toFixed(2)},${item.sensor2.toFixed(2)},${item.sensor3.toFixed(2)},${item.sensor4.toFixed(2)},${item.status}\n`;
+            });
+            
+            // 创建下载链接
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            
+            // 设置文件名
+            const now = new Date();
+            const timestamp = now.toISOString().replace(/:/g, '-').split('.')[0];
+            link.setAttribute('download', `serial-data-${timestamp}.csv`);
+            
+            // 触发下载
+            document.body.appendChild(link);
+            link.click();
+            
+            // 清理
+            document.body.removeChild(link);
+            
+            showNotification('CSV文件已导出');
+        }
+        
+        // 导出Excel
+        function exportExcel() {
+            // 在实际应用中，这里会使用库如SheetJS来生成Excel文件
+            // 这里仅做模拟
+            showNotification('Excel导出功能正在开发中', 'warning');
+        }
+        
+        // 比较数据
+        function compareData() {
+            // 获取比较类型
+            const comparisonType = document.getElementById('comparison-type').value;
+            
+            // 获取选中的传感器
+            const selectedSensors = [];
+            document.querySelectorAll('.sensor-compare:checked').forEach(checkbox => {
+                selectedSensors.push(checkbox.value);
+            });
+            
+            if (selectedSensors.length === 0) {
+                showNotification('请至少选择一个传感器进行比较', 'warning');
+                return;
+            }
+            
+            // 获取历史数据
+            const savedData = localStorage.getItem('historicalData');
+            
+            if (!savedData) {
+                showNotification('没有可比较的历史数据', 'warning');
+                return;
+            }
+            
+            const data = JSON.parse(savedData);
+            
+            // 根据比较类型进行处理
+            switch (comparisonType) {
+                case 'sensor':
+                    compareSensors(data, selectedSensors);
+                    break;
+                case 'time':
+                    compareTimeSeries(data, selectedSensors);
+                    break;
+                case 'threshold':
+                    compareThreshold(data, selectedSensors);
+                    break;
+            }
+        }
+        
+        // 传感器间比较
+        function compareSensors(data, selectedSensors) {
+            // 准备数据
+            const timestamps = data.slice(0, 30).map(item => {
+                const date = new Date(item.timestamp);
+                return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            });
+            
+            // 更新图表数据
+            comparisonChart.data.labels = timestamps;
+            
+            // 重置所有数据集
+            comparisonChart.data.datasets.forEach((dataset, index) => {
+                const sensorId = `sensor${index + 1}`;
+                if (selectedSensors.includes(sensorId)) {
+                    dataset.data = data.slice(0, 30).map(item => item[sensorId]);
+                    dataset.hidden = false;
+                } else {
+                    dataset.data = [];
+                    dataset.hidden = true;
+                }
+            });
+            
+            comparisonChart.update();
+            
+            // 生成比较结果
+            const resultElement = document.getElementById('comparison-result');
+            resultElement.innerHTML = '<h4 class="font-medium mb-2">传感器间比较结果</h4>';
+            
+            // 计算每个传感器的统计数据
+            const stats = {};
+            selectedSensors.forEach(sensorId => {
+                const values = data.slice(0, 30).map(item => item[sensorId]);
+                const avg = values.reduce((sum, val) => sum + val, 0) / values.length;
+                const max = Math.max(...values);
+                const min = Math.min(...values);
+                
+                stats[sensorId] = { avg, max, min };
+            });
+            
+            // 生成比较结果HTML
+            let resultHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">';
+            
+            selectedSensors.forEach(sensorId => {
+                const sensorNum = sensorId.replace('sensor', '');
+                const { avg, max, min } = stats[sensorId];
+                
+                resultHTML += `
+                    <div class="bg-dark rounded p-2">
+                        <div class="font-medium">传感器${sensorNum}</div>
+                        <div class="text-xs text-gray-400 mt-1">
+                            <div>平均值: ${avg.toFixed(2)}</div>
+                            <div>最大值: ${max.toFixed(2)}</div>
+                            <div>最小值: ${min.toFixed(2)}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            resultHTML += '</div>';
+            
+            // 添加比较分析
+            resultHTML += '<div class="text-sm">';
+            
+            if (selectedSensors.length > 1) {
+                // 计算传感器间的差异
+                const sensor1 = selectedSensors[0];
+                const sensor2 = selectedSensors[1];
+                const diff = Math.abs(stats[sensor1].avg - stats[sensor2].avg);
+                const diffPercent = (diff / ((stats[sensor1].avg + stats[sensor2].avg) / 2)) * 100;
+                
+                resultHTML += `<p>传感器${sensor1.replace('sensor', '')}与传感器${sensor2.replace('sensor', '')}的平均差异为 ${diff.toFixed(2)} (${diffPercent.toFixed(2)}%)</p>`;
+                
+                if (diffPercent < 5) {
+                    resultHTML += '<p class="text-success mt-1">两个传感器数据非常接近，一致性良好。</p>';
+                } else if (diffPercent < 15) {
+                    resultHTML += '<p class="text-warning mt-1">两个传感器数据存在一定差异，建议检查校准情况。</p>';
+                } else {
+                    resultHTML += '<p class="text-danger mt-1">两个传感器数据差异较大，可能存在故障或需要重新校准。</p>';
+                }
+            } else {
+                resultHTML += '<p>请选择至少两个传感器进行比较分析。</p>';
+            }
+            
+            resultHTML += '</div>';
+            
+            resultElement.innerHTML += resultHTML;
+        }
+        
+        // 时间序列比较
+        function compareTimeSeries(data, selectedSensors) {
+            // 准备数据 - 比较最近30个数据点和之前30个数据点
+            const recentData = data.slice(0, 30);
+            const previousData = data.slice(30, 60);
+            
+            if (previousData.length === 0) {
+                showNotification('没有足够的历史数据进行时间序列比较', 'warning');
+                return;
+            }
+            
+            const timestamps = recentData.map(item => {
+                const date = new Date(item.timestamp);
+                return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            });
+            
+            // 更新图表数据
+            comparisonChart.data.labels = timestamps;
+            
+            // 只显示第一个选中的传感器
+            const mainSensor = selectedSensors[0];
+            const mainSensorIndex = parseInt(mainSensor.replace('sensor', '')) - 1;
+            
+            comparisonChart.data.datasets.forEach((dataset, index) => {
+                if (index === mainSensorIndex) {
+                    dataset.data = recentData.map(item => item[mainSensor]);
+                    dataset.label = `${mainSensor} (当前)`;
+                    dataset.borderDash = [];
+                    dataset.hidden = false;
+                } else if (index === (mainSensorIndex + 1) % 4) {
+                    dataset.data = previousData.map(item => item[mainSensor]);
+                    dataset.label = `${mainSensor} (之前)`;
+                    dataset.borderDash = [5, 5];
+                    dataset.hidden = false;
+                } else {
+                    dataset.data = [];
+                    dataset.hidden = true;
+                }
+            });
+            
+            comparisonChart.update();
+            
+            // 生成比较结果
+            const resultElement = document.getElementById('comparison-result');
+            resultElement.innerHTML = '<h4 class="font-medium mb-2">时间序列比较结果</h4>';
+            
+            // 计算统计数据
+            const recentValues = recentData.map(item => item[mainSensor]);
+            const previousValues = previousData.map(item => item[mainSensor]);
+            
+            const recentAvg = recentValues.reduce((sum, val) => sum + val, 0) / recentValues.length;
+            const previousAvg = previousValues.reduce((sum, val) => sum + val, 0) / previousValues.length;
+            
+            const recentMax = Math.max(...recentValues);
+            const previousMax = Math.max(...previousValues);
+            
+            const recentMin = Math.min(...recentValues);
+            const previousMin = Math.min(...previousValues);
+            
+            // 计算变化百分比
+            const avgChange = recentAvg - previousAvg;
+            const avgChangePercent = (avgChange / previousAvg) * 100;
+            
+            // 生成比较结果HTML
+            let resultHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                    <div class="bg-dark rounded p-2">
+                        <div class="font-medium">当前数据 (最近30个点)</div>
+                        <div class="text-xs text-gray-400 mt-1">
+                            <div>平均值: ${recentAvg.toFixed(2)}</div>
+                            <div>最大值: ${recentMax.toFixed(2)}</div>
+                            <div>最小值: ${recentMin.toFixed(2)}</div>
+                        </div>
+                    </div>
+                    <div class="bg-dark rounded p-2">
+                        <div class="font-medium">历史数据 (之前30个点)</div>
+                        <div class="text-xs text-gray-400 mt-1">
+                            <div>平均值: ${previousAvg.toFixed(2)}</div>
+                            <div>最大值: ${previousMax.toFixed(2)}</div>
+                            <div>最小值: ${previousMin.toFixed(2)}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-sm">
+                    <p>平均值变化: ${avgChange.toFixed(2)} (${avgChangePercent.toFixed(2)}%)</p>
+            `;
+            
+            // 添加趋势分析
+            if (Math.abs(avgChangePercent) < 3) {
+                resultHTML += '<p class="text-success mt-1">数据保持稳定，无明显变化趋势。</p>';
+            } else if (avgChangePercent > 0) {
+                resultHTML += `<p class="text-warning mt-1">数据呈现上升趋势，增长率为 ${avgChangePercent.toFixed(2)}%。</p>`;
+                
+                if (avgChangePercent > 15) {
+                    resultHTML += '<p class="text-danger mt-1">增长率较高，建议密切关注。</p>';
+                }
+            } else {
+                resultHTML += `<p class="text-warning mt-1">数据呈现下降趋势，下降率为 ${Math.abs(avgChangePercent).toFixed(2)}%。</p>`;
+                
+                if (Math.abs(avgChangePercent) > 15) {
+                    resultHTML += '<p class="text-danger mt-1">下降率较高，建议密切关注。</p>';
+                }
+            }
+            
+            resultHTML += '</div>';
+            
+            resultElement.innerHTML += resultHTML;
+        }
+        
+        // 阈值比较
+        function compareThreshold(data, selectedSensors) {
+            // 准备数据
+            const timestamps = data.slice(0, 30).map(item => {
+                const date = new Date(item.timestamp);
+                return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            });
+            
+            // 设置阈值（这里使用历史数据的平均值±20%作为阈值）
+            const thresholds = {};
+            selectedSensors.forEach(sensorId => {
+                const values = data.slice(0, 100).map(item => item[sensorId]);
+                const avg = values.reduce((sum, val) => sum + val, 0) / values.length;
+                thresholds[sensorId] = {
+                    upper: avg * 1.2,
+                    lower: avg * 0.8
+                };
+            });
+            
+            // 更新图表数据
+            comparisonChart.data.labels = timestamps;
+            
+            // 重置所有数据集
+            comparisonChart.data.datasets.forEach((dataset, index) => {
+                const sensorId = `sensor${index + 1}`;
+                if (selectedSensors.includes(sensorId)) {
+                    dataset.data = data.slice(0, 30).map(item => item[sensorId]);
+                    dataset.hidden = false;
+                } else {
+                    dataset.data = [];
+                    dataset.hidden = true;
+                }
+            });
+            
+            // 添加阈值线
+            if (comparisonChart.data.datasets.length > 4) {
+                // 移除旧的阈值线
+                comparisonChart.data.datasets.splice(4);
+            }
+            
+            // 为每个选中的传感器添加阈值线
+            selectedSensors.forEach((sensorId, sensorIndex) => {
+                const threshold = thresholds[sensorId];
+                const color = comparisonChart.data.datasets[sensorIndex].borderColor;
+                
+                // 上阈值线
+                comparisonChart.data.datasets.push({
+                    label: `${sensorId} 上阈值`,
+                    data: Array(30).fill(threshold.upper),
+                    borderColor: color,
+                    backgroundColor: 'transparent',
+                    borderWidth: 1,
+                    borderDash: [5, 5],
+                    pointRadius: 0
+                });
+                
+                // 下阈值线
+                comparisonChart.data.datasets.push({
+                    label: `${sensorId} 下阈值`,
+                    data: Array(30).fill(threshold.lower),
+                    borderColor: color,
+                    backgroundColor: 'transparent',
+                    borderWidth: 1,
+                    borderDash: [5, 5],
+                    pointRadius: 0
+                });
+            });
+            
+            comparisonChart.update();
+            
+            // 生成比较结果
+            const resultElement = document.getElementById('comparison-result');
+            resultElement.innerHTML = '<h4 class="font-medium mb-2">阈值比较结果</h4>';
+            
+            // 检查每个传感器是否超出阈值
+            const outOfThreshold = {};
+            selectedSensors.forEach(sensorId => {
+                const threshold = thresholds[sensorId];
+                const values = data.slice(0, 30).map(item => item[sensorId]);
+                
+                outOfThreshold[sensorId] = {
+                    upper: values.filter(val => val > threshold.upper).length,
+                    lower: values.filter(val => val < threshold.lower).length,
+                    threshold: threshold
+                };
+            });
+            
+            // 生成比较结果HTML
+            let resultHTML = '<div class="space-y-3 mb-3">';
+            
+            selectedSensors.forEach(sensorId => {
+                const sensorNum = sensorId.replace('sensor', '');
+                const { upper, lower, threshold } = outOfThreshold[sensorId];
+                const totalOutOfThreshold = upper + lower;
+                
+                resultHTML += `
+                    <div class="bg-dark rounded p-2">
+                        <div class="font-medium">传感器${sensorNum}</div>
+                        <div class="text-xs text-gray-400 mt-1">
+                            <div>阈值范围: ${threshold.lower.toFixed(2)} - ${threshold.upper.toFixed(2)}</div>
+                            <div>超出上阈值: ${upper} 次</div>
+                            <div>低于下阈值: ${lower} 次</div>
+                        </div>
+                        <div class="mt-1 text-xs ${
+                            totalOutOfThreshold === 0 ? 'text-success' : 
+                            totalOutOfThreshold < 5 ? 'text-warning' : 'text-danger'
+                        }">
+                            ${
+                                totalOutOfThreshold === 0 ? '所有数据在阈值范围内' : 
+                                totalOutOfThreshold < 5 ? `有 ${totalOutOfThreshold} 个数据点超出阈值范围` : 
+                                `有 ${totalOutOfThreshold} 个数据点超出阈值范围，需要关注`
+                            }
+                        </div>
+                    </div>
+                `;
+            });
+            
+            resultHTML += '</div>';
+            
+            resultElement.innerHTML += resultHTML;
+        }
+        
+        // 检测异常
+        function detectAnomalies() {
+            // 获取选中的传感器
+            const sensorSelect = document.getElementById('stat-sensor').value;
+            
+            // 获取历史数据
+            const savedData = localStorage.getItem('historicalData');
+            
+            if (!savedData) {
+                showNotification('没有可分析的历史数据', 'warning');
+                return;
+            }
+            
+            const data = JSON.parse(savedData);
+            
+            // 准备数据
+            const values = data.slice(0, 50).map((item, index) => ({
+                x: new Date(item.timestamp).getTime(),
+                y: item[sensorSelect]
+            }));
+            
+            // 计算平均值和标准差
+            const avg = values.reduce((sum, val) => sum + val.y, 0) / values.length;
+            const stdDev = Math.sqrt(values.reduce((sum, val) => sum + Math.pow(val.y - avg, 2), 0) / values.length);
+            
+            // 检测异常值（超过平均值±2个标准差）
+            const threshold = stdDev * (anomalyThreshold / 10);
+            const normalData = [];
+            const anomalyData = [];
+            
+            values.forEach(val => {
+                if (Math.abs(val.y - avg) > threshold) {
+                    anomalyData.push(val);
+                } else {
+                    normalData.push(val);
+                }
+            });
+            
+            // 更新异常检测图表
+            anomalyChart.data.datasets[0].data = normalData;
+            anomalyChart.data.datasets[1].data = anomalyData;
+            anomalyChart.update();
+            
+            // 更新异常计数
+            document.getElementById('anomaly-count').textContent = anomalyData.length;
+            
+            // 更新统计数据
+            updateStatistics(data, sensorSelect);
+            
+            // 显示分析结果
+            const analysisResult = document.getElementById('analysis-result');
+            
+            let resultHTML = `<h4 class="font-medium mb-2">异常检测结果</h4>`;
+            resultHTML += `<p>在最近50个数据点中，检测到 ${anomalyData.length} 个异常点。</p>`;
+            
+            if (anomalyData.length > 0) {
+                const anomalyPercent = (anomalyData.length / values.length) * 100;
+                
+                resultHTML += `<p>异常率: ${anomalyPercent.toFixed(2)}%</p>`;
+                
+                if (anomalyPercent < 5) {
+                    resultHTML += '<p class="text-success mt-1">异常率较低，系统运行正常。</p>';
+                } else if (anomalyPercent < 15) {
+                    resultHTML += '<p class="text-warning mt-1">异常率中等，建议关注系统状态。</p>';
+                } else {
+                    resultHTML += '<p class="text-danger mt-1">异常率较高，系统可能存在故障。</p>';
+                }
+                
+                // 添加可能的异常原因分析
+                resultHTML += '<div class="mt-2">';
+                resultHTML += '<h5 class="font-medium text-sm">可能的异常原因:</h5>';
+                resultHTML += '<ul class="list-disc list-inside text-xs mt-1 space-y-1">';
+                
+                // 分析异常模式
+                const increasingAnomalies = anomalyData.filter((val, index, arr) => 
+                    index > 0 && val.y > arr[index - 1].y
+                ).length;
+                
+                const decreasingAnomalies = anomalyData.filter((val, index, arr) => 
+                    index > 0 && val.y < arr[index - 1].y
+                ).length;
+                
+                if (increasingAnomalies > decreasingAnomalies * 2) {
+                    resultHTML += '<li>传感器数值呈上升趋势，可能存在过载情况</li>';
+                } else if (decreasingAnomalies > increasingAnomalies * 2) {
+                    resultHTML += '<li>传感器数值呈下降趋势，可能存在连接问题</li>';
+                }
+                
+                if (anomalyData.some(val => val.y > avg * 1.5)) {
+                    resultHTML += '<li>检测到突增异常，可能是传感器受到干扰</li>';
+                }
+                
+                if (anomalyData.some(val => val.y < avg * 0.5)) {
+                    resultHTML += '<li>检测到突降异常，可能是传感器故障</li>';
+                }
+                
+                if (anomalyData.length > 10) {
+                    resultHTML += '<li>连续异常，可能是系统故障</li>';
+                }
+                
+                resultHTML += '</ul>';
+                resultHTML += '</div>';
+            } else {
+                resultHTML += '<p class="text-success mt-1">未检测到异常，系统运行正常。</p>';
+            }
+            
+            analysisResult.innerHTML = resultHTML;
+        }
+        
+        // 更新统计数据
+        function updateStatistics(data, sensorSelect) {
+            // 获取最近50个数据点
+            const values = data.slice(0, 50).map(item => item[sensorSelect]);
+            
+            // 计算统计数据
+            const avg = values.reduce((sum, val) => sum + val, 0) / values.length;
+            const max = Math.max(...values);
+            const min = Math.min(...values);
+            const stdDev = Math.sqrt(values.reduce((sum, val) => sum + Math.pow(val - avg, 2), 0) / values.length);
+            
+            // 获取数据显示格式
+            const dataFormat = document.getElementById('data-format').value;
+            
+            // 更新统计显示
+            document.getElementById('stat-avg').textContent = formatValue(avg, dataFormat);
+            document.getElementById('stat-max').textContent = formatValue(max, dataFormat);
+            document.getElementById('stat-min').textContent = formatValue(min, dataFormat);
+            document.getElementById('stat-std').textContent = formatValue(stdDev, dataFormat);
+        }
+        
+        // 运行分析
+        function runAnalysis() {
+            // 获取选中的传感器
+            const sensorSelect = document.getElementById('stat-sensor').value;
+            
+            // 获取历史数据
+            const savedData = localStorage.getItem('historicalData');
+            
+            if (!savedData) {
+                showNotification('没有可分析的历史数据', 'warning');
+                return;
+            }
+            
+            const data = JSON.parse(savedData);
+            
+            // 准备数据
+            const recentData = data.slice(0, 50);
+            const timestamps = recentData.map(item => {
+                const date = new Date(item.timestamp);
+                return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            });
+            
+            const values = recentData.map(item => item[sensorSelect]);
+            
+            // 计算趋势线（简单线性回归）
+            const n = values.length;
+            const xValues = Array.from({ length: n }, (_, i) => i);
+            
+            const sumX = xValues.reduce((sum, val) => sum + val, 0);
+            const sumY = values.reduce((sum, val) => sum + val, 0);
+            const sumXY = xValues.reduce((sum, val, i) => sum + val * values[i], 0);
+            const sumX2 = xValues.reduce((sum, val) => sum + val * val, 0);
+            
+            const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+            const intercept = (sumY - slope * sumX) / n;
+            
+            // 生成趋势线数据
+            const trendLine = xValues.map(x => slope * x + intercept);
+            
+            // 更新趋势分析图表
+            trendChart.data.labels = timestamps;
+            trendChart.data.datasets[0].data = values;
+            trendChart.data.datasets[1].data = trendLine;
+            trendChart.update();
+            
+            // 显示分析结果
+            const analysisResult = document.getElementById('analysis-result');
+            
+            let resultHTML = `<h4 class="font-medium mb-2">趋势分析结果</h4>`;
+            
+            // 分析趋势
+            const trendPercent = (slope / intercept) * 100 * n;
+            
+            if (Math.abs(trendPercent) < 1) {
+                resultHTML += '<p class="text-success">数据保持稳定，无明显趋势。</p>';
+            } else if (trendPercent > 0) {
+                resultHTML += `<p class="text-warning">数据呈现上升趋势，增长率为 ${trendPercent.toFixed(2)}%。</p>`;
+                
+                if (trendPercent > 10) {
+                    resultHTML += '<p class="text-danger mt-1">增长率较高，建议密切关注。</p>';
+                }
+            } else {
+                resultHTML += `<p class="text-warning">数据呈现下降趋势，下降率为 ${Math.abs(trendPercent).toFixed(2)}%。</p>`;
+                
+                if (Math.abs(trendPercent) > 10) {
+                    resultHTML += '<p class="text-danger mt-1">下降率较高，建议密切关注。</p>';
+                }
+            }
+            
+            // 预测未来值
+            const futurePoints = 10;
+            const futureXValues = Array.from({ length: futurePoints }, (_, i) => i + n);
+            const futureValues = futureXValues.map(x => slope * x + intercept);
+            
+            const lastValue = values[values.length - 1];
+            const predictedValue = futureValues[futureValues.length - 1];
+            const predictedChange = predictedValue - lastValue;
+            const predictedChangePercent = (predictedChange / lastValue) * 100;
+            
+            resultHTML += `<div class="mt-2">`;
+            resultHTML += '<h5 class="font-medium text-sm">未来趋势预测:</h5>';
+            resultHTML += `<p class="text-sm">基于当前趋势，预计未来10个数据点将${predictedChange > 0 ? '增加' : '减少'} ${Math.abs(predictedChange).toFixed(2)} (${Math.abs(predictedChangePercent).toFixed(2)}%)</p>`;
+            
+            // 添加建议
+            resultHTML += '<div class="mt-2">';
+            resultHTML += '<h5 class="font-medium text-sm">建议:</h5>';
+            resultHTML += '<ul class="list-disc list-inside text-xs mt-1 space-y-1">';
+            
+            if (trendPercent > 10) {
+                resultHTML += '<li>考虑调整系统参数以控制增长趋势</li>';
+                resultHTML += '<li>增加监控频率，密切关注系统状态</li>';
+            } else if (trendPercent < -10) {
+                resultHTML += '<li>检查系统是否存在故障</li>';
+                resultHTML += '<li>考虑维护或更换相关组件</li>';
+            } else {
+                resultHTML += '<li>保持当前监控频率</li>';
+                resultHTML += '<li>定期检查系统状态，确保稳定运行</li>';
+            }
+            
+            resultHTML += '</ul>';
+            resultHTML += '</div>';
+            
+            resultHTML += '</div>';
+            
+            analysisResult.innerHTML = resultHTML;
+        }
+        
+        // 更新异常检测图表
+        function updateAnomalyChart() {
+            // 获取选中的传感器
+            const sensorSelect = document.getElementById('stat-sensor').value;
+            
+            // 获取历史数据
+            const savedData = localStorage.getItem('historicalData');
+            
+            if (!savedData) return;
+            
+            const data = JSON.parse(savedData);
+            
+            // 准备数据
+            const values = data.slice(0, 50).map((item, index) => ({
+                x: new Date(item.timestamp).getTime(),
+                y: item[sensorSelect]
+            }));
+            
+            // 计算平均值和标准差
+            const avg = values.reduce((sum, val) => sum + val.y, 0) / values.length;
+            const stdDev = Math.sqrt(values.reduce((sum, val) => sum + Math.pow(val.y - avg, 2), 0) / values.length);
+            
+            // 检测异常值（超过平均值±2个标准差）
+            const threshold = stdDev * (anomalyThreshold / 10);
+            const normalData = [];
+            const anomalyData = [];
+            
+            values.forEach(val => {
+                if (Math.abs(val.y - avg) > threshold) {
+                    anomalyData.push(val);
+                } else {
+                    normalData.push(val);
+                }
+            });
+            
+            // 更新异常检测图表
+            anomalyChart.data.datasets[0].data = normalData;
+            anomalyChart.data.datasets[1].data = anomalyData;
+            anomalyChart.update();
+            
+            // 更新异常计数
+            document.getElementById('anomaly-count').textContent = anomalyData.length;
+            
+            // 更新统计数据
+            updateStatistics(data, sensorSelect);
+        }
+        
+        // 打开设置
+        function openSettings() {
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+        
+        // 关闭设置
+        function closeSettings() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+        
+        // 格式化数值值
+        function formatValue(value, format) {
+            // 四舍五入到整数，因为十六进制和二进制通常用于整数
+            const intValue = Math.round(value);
+            
+            switch (format) {
+                case 'hex':
+                    return '0x' + intValue.toString(16).toUpperCase();
+                case 'binary':
+                    return '0b' + intValue.toString(2);
+                case 'decimal':
+                default:
+                    return value.toFixed(2);
+            }
+        }
+        
+        // 应用设置
+        function applySettings() {
+            // 获取设置值
+            const dataFormat = document.getElementById('data-format').value;
+            const chartRefresh = document.getElementById('chart-refresh').value;
+            const autoSave = document.getElementById('auto-save').checked;
+            const anomalyThreshold = document.getElementById('anomaly-threshold').value;
+            
+            // 保存设置到本地存储
+            const settings = {
+                dataFormat,
+                chartRefresh: parseInt(chartRefresh),
+                autoSave,
+                anomalyThreshold: parseInt(anomalyThreshold),
+                lastUpdated: new Date().toISOString()
+            };
+            
+            localStorage.setItem('appSettings', JSON.stringify(settings));
+            
+            // 应用设置
+            // 在实际应用中，这里会根据设置更新应用行为
+            
+            // 更新异常检测阈值
+            window.anomalyThreshold = parseInt(anomalyThreshold);
+            
+            closeSettings();
+            showNotification('设置已应用');
+            
+            // 如果有模拟数据，立即其重新格式化显示
+            if (chartData.timestamps.length > 0) {
+                const lastIndex = chartData.timestamps.length - 1;
+                const mockData = {
+                    sensor1: chartData.sensor1[lastIndex],
+                    sensor2: chartData.sensor2[lastIndex],
+                    sensor3: chartData.sensor3[lastIndex],
+                    sensor4: chartData.sensor4[lastIndex],
+                    status: document.getElementById('system-status').textContent
+                };
+                
+                // 更新传感器数值显示
+                document.getElementById('sensor1-value').textContent = formatValue(mockData.sensor1, dataFormat);
+                document.getElementById('sensor2-value').textContent = formatValue(mockData.sensor2, dataFormat);
+                document.getElementById('sensor3-value').textContent = formatValue(mockData.sensor3, dataFormat);
+                document.getElementById('sensor4-value').textContent = formatValue(mockData.sensor4, dataFormat);
+            }
+        }
+        
+        // 切换主题
+        function toggleTheme() {
+            const body = document.body;
+            const themeToggle = document.getElementById('theme-toggle');
+            
+            if (body.classList.contains('dark')) {
+                body.classList.remove('dark');
+                themeToggle.innerHTML = '<i class="fa fa-sun-o"></i>';
+                showNotification('已切换到浅色主题');
+            } else {
+                body.classList.add('dark');
+                themeToggle.innerHTML = '<i class="fa fa-moon-o"></i>';
+                showNotification('已切换到深色主题');
+            }
+        }
+        
+        // 上一页
+        function goToPrevPage() {
+            // 在实际应用中，这里会实现分页逻辑
+            showNotification('分页功能正在开发中', 'warning');
+        }
+        
+        // 下一页
+        function goToNextPage() {
+            // 在实际应用中，这里会实现分页逻辑
+            showNotification('分页功能正在开发中', 'warning');
+        }
+        
+        // 初始化应用设置
+        function initAppSettings() {
+            const savedSettings = localStorage.getItem('appSettings');
+            
+            if (savedSettings) {
+                const settings = JSON.parse(savedSettings);
+                
+                // 应用设置
+                if (settings.dataFormat) {
+                    document.getElementById('data-format').value = settings.dataFormat;
+                }
+                
+                if (settings.chartRefresh) {
+                    document.getElementById('chart-refresh').value = settings.chartRefresh;
+                    document.getElementById('refresh-value').textContent = `${settings.chartRefresh}ms`;
+                }
+                
+                if (settings.autoSave !== undefined) {
+                    document.getElementById('auto-save').checked = settings.autoSave;
+                }
+                
+                if (settings.anomalyThreshold) {
+                    document.getElementById('anomaly-threshold').value = settings.anomalyThreshold;
+                    document.getElementById('threshold-value').textContent = `${settings.anomalyThreshold}%`;
+                    window.anomalyThreshold = settings.anomalyThreshold;
+                }
+            }
+        }
+        
+        // 初始化串口配置
+        function initSerialConfig() {
+            const savedConfig = localStorage.getItem('serialConfig');
+            
+            if (savedConfig) {
+                const config = JSON.parse(savedConfig);
+                
+                // 应用配置
+                if (config.comPort) {
+                    document.getElementById('com-port').value = config.comPort;
+                }
+                
+                if (config.baudRate) {
+                    document.getElementById('baud-rate').value = config.baudRate;
+                }
+                
+                if (config.dataBits) {
+                    document.getElementById('data-bits').value = config.dataBits;
+                }
+                
+                if (config.stopBits) {
+                    document.getElementById('stop-bits').value = config.stopBits;
+                }
+                
+                if (config.parity) {
+                    document.getElementById('parity').value = config.parity;
+                }
+            }
+        }
+        
+        // 页面加载完成后初始化设置和配置
+        window.addEventListener('load', function() {
+            initAppSettings();
+            initSerialConfig();
+        });
+    </script>
+</body>
+</html>
