@@ -36,9 +36,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/example/serial-monitor"
-Repository = "https://github.com/example/serial-monitor"
-Issues = "https://github.com/example/serial-monitor/issues"
+Homepage = "https://github.com/daybydaymylove2009-max/Serial-Monitor"
+Repository = "https://github.com/daybydaymylove2009-max/Serial-Monitor"
+Issues = "https://github.com/daybydaymylove2009-max/Serial-Monitor/issues"
 
 [project.scripts]
 serial-monitor = "serial_monitor.main:main"
@@ -51,9 +51,9 @@ include = ["serial_monitor*"]
 project_name = "Serial Monitor"
 bundle = "com.example"
 version = "1.0.0"
-url = "https://github.com/example/serial-monitor"
+url = "https://github.com/daybydaymylove2009-max/Serial-Monitor"
 license.file = "LICENSE"
-author = "Serial Monitor Team"
+author = "daybydaymylove2009-max"
 author_email = "contact@example.com"
 
 [tool.briefcase.app.serial_monitor]
